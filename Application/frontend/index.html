@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TCGA-BRCA Subtype Predictor</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #f5f7fa;
+      color: #1f2937;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 2rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; }
+    p.subtitle { color: #4b5563; margin-top: 0.25rem; }
+    .upload-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      margin: 1.5rem 0;
+      background: #f8fafc;
+    }
+    button {
+      background: #b3365a;
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.25rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-left: 0.5rem;
+    }
+    button:hover { background: #962948; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      margin-top: 1rem;
+      display: none;
+    }
+    .patient-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+      margin-top: 1.25rem;
+      background: #fcfcfd;
+    }
+    .patient-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+    .badge {
+      background: #fce7f3;
+      color: #9d174d;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .bar-row {
+      margin-bottom: 0.6rem;
+    }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 0.2rem;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: #b3365a;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Breast Cancer Subtype Predictor</h1>
+    <p class="subtitle">Upload a patient gene-expression CSV file to view subtype probabilities from highest to lowest.</p>
+
+    <form id="predict-form" class="upload-box">
+      <input type="file" id="csv-file" name="file" accept=".csv" required />
+      <button type="submit" id="submit-btn">Predict Subtypes</button>
+    </form>
+
+    <div id="error-box" class="error"></div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("predict-form");
+    const fileInput = document.getElementById("csv-file");
+    const submitBtn = document.getElementById("submit-btn");
+    const errorBox = document.getElementById("error-box");
+    const resultsDiv = document.getElementById("results");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      resultsDiv.innerHTML = "";
+
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("Please choose a .csv file first.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Predicting...";
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.detail || "Prediction failed.");
+          return;
+        }
+
+        renderResults(data.predictions || []);
+      } catch (err) {
+        showError("Network error while contacting the prediction service.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Predict Subtypes";
+      }
+    });
+
+    function renderResults(predictions) {
+      if (!predictions.length) {
+        resultsDiv.innerHTML = "<p>No predictions returned.</p>";
+        return;
+      }
+
+      resultsDiv.innerHTML = predictions.map((patient) => {
+        const rowsHtml = patient.subtypes.map((s) => `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${s.subtype_name} (${s.subtype_code})</span>
+              <strong>${s.probability_pct.toFixed(2)}%</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${Math.min(100, Math.max(0, s.probability_pct))}%;"></div>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="patient-card">
+            <div class="patient-header">
+              <span>Patient: ${patient.patient_id}</span>
+              <span class="badge">Top: ${patient.top_subtype.subtype_name} (${patient.top_subtype.probability_pct.toFixed(2)}%)</span>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+  </script>
+</body>
+</html>
