@@ -38,5 +38,8 @@ locust -f locust\locustfile.py --host http://localhost:8080 '''
 
 Open ''' http://localhost:8089 '''
 
+## Running CNN experiment
+to run the CNN ai model, place a copy of the processed data and phenotype data in the same folder as the CNN program. choose the file based on the labeling on its name: (CNN_PCA, means that this is an unweighted CNN with the use of PCA proccessed data).
+
 
 
