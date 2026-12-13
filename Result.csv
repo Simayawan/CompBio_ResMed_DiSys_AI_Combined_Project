@@ -1,0 +1,9 @@
+Model,Accuracy,Macro F1
+Original CNN,0.5625,0.4200
+Weighted CNN,0.5052,0.4767
+CNN + Phenotype,0.5573,0.4000
+Weighted CNN + Phenotype,0.5104,0.4700
+CNN + PCA,0.4115,0.1664
+Weighted CNN + PCA,0.1562,0.1003
+CNN + Phenotype + PCA,0.1771,0.1200
+Weighted CNN + Phenotype + PCA,0.1719,0.1200
