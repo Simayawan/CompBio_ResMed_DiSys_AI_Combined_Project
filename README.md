@@ -7,7 +7,7 @@ To Use the preprocessing code restore the "raw" folder in data, name it simply "
 
 ## Processing the data
 1. Don't forget to restore the raw folder in data
-2. 2. Run preprocessing.ipynb
+2. Run preprocessing.ipynb
 3. Run PCA.ipynb
 
 ## Running the Web app
