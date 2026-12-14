@@ -23,7 +23,7 @@ Open ''' http://localhost:8080/ ''' to see the website
 
 ### Shutting down once done
 
-''' cd "C:\Users\LENOVO\Desktop\Comp Bio Project\Application"
+''' cd "C:\<Your file path>\<What you named your folder when you downloaded this repository>\Application"
 
 docker compose down '''
 
